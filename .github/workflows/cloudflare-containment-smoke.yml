@@ -1,0 +1,60 @@
+name: Cloudflare staged archive containment smoke
+
+on:
+  push:
+    branches:
+      - task/cloudflare-containment-smoke-2026-12-02
+
+permissions:
+  contents: read
+
+jobs:
+  staged-archive-containment:
+    name: Verify the staged Primary-account hard-deny version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Check staged version health flags
+        shell: bash
+        run: |
+          set -euo pipefail
+          base='https://a222a5f8-spine-archive.vladyslavchaplygin.workers.dev'
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+
+          status="$(curl --silent --show-error --location --max-time 20 \
+            --output "$tmp/health.json" --write-out '%{http_code}' \
+            "$base/api/health")"
+          test "$status" = "200" || {
+            echo "Expected staged health HTTP 200, got $status"
+            exit 1
+          }
+          jq -e '.ok == true and .assetUpload == false and .publicAssetUpload == false and .maxAssetBytes == 0' \
+            "$tmp/health.json" >/dev/null
+          jq -c '{ok, assetUpload, publicAssetUpload, maxAssetBytes}' "$tmp/health.json"
+
+      - name: Verify Catbox POST is denied before auth and body parsing
+        shell: bash
+        run: |
+          set -euo pipefail
+          base='https://a222a5f8-spine-archive.vladyslavchaplygin.workers.dev'
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+
+          status="$(curl --silent --show-error --location --max-time 20 \
+            --request POST \
+            --header 'Content-Type: text/plain' \
+            --data-binary 'containment-smoke-non-multipart-probe' \
+            --output "$tmp/post.json" --write-out '%{http_code}' \
+            "$base/api/assets/catbox")"
+          test "$status" = "403" || {
+            echo "Expected staged Catbox hard-deny HTTP 403, got $status"
+            exit 1
+          }
+          code="$(jq -r '.error.code // empty' "$tmp/post.json")"
+          test "$code" = "PUBLIC_ASSET_UPLOAD_DISABLED" || {
+            echo "Expected PUBLIC_ASSET_UPLOAD_DISABLED, got ${code:-empty}"
+            exit 1
+          }
+          printf 'HTTP %s; error.code=%s; non-multipart unauthenticated request denied\n' "$status" "$code"
+
