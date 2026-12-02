@@ -198,4 +198,39 @@ jobs:
             echo "Expected PUBLIC_ASSET_UPLOAD_DISABLED, got ${code:-empty}"
             exit 1
           }
+          printf 'Target production HTTP 200 health; Catbox HTTP %s; error.code=%s\n' "$status" "$code"
+
+      - name: Verify Wrangler-target production Worker serves the hard-deny version
+        shell: bash
+        run: |
+          set -euo pipefail
+          base='https://spine-archive.spine-animator-f8692224.workers.dev'
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+
+          status="$(curl --silent --show-error --location --max-time 20 \
+            --output "$tmp/health.json" --write-out '%{http_code}' \
+            "$base/api/health")"
+          test "$status" = "200" || {
+            echo "Expected target production health HTTP 200, got $status"
+            exit 1
+          }
+          jq -e '.ok == true and .assetUpload == false and .publicAssetUpload == false and .maxAssetBytes == 0' \
+            "$tmp/health.json" >/dev/null
+
+          status="$(curl --silent --show-error --location --max-time 20 \
+            --request POST \
+            --header 'Content-Type: text/plain' \
+            --data-binary 'target-production-containment-smoke-non-multipart-probe' \
+            --output "$tmp/post.json" --write-out '%{http_code}' \
+            "$base/api/assets/catbox")"
+          test "$status" = "403" || {
+            echo "Expected target production Catbox HTTP 403, got $status"
+            exit 1
+          }
+          code="$(jq -r '.error.code // empty' "$tmp/post.json")"
+          test "$code" = "PUBLIC_ASSET_UPLOAD_DISABLED" || {
+            echo "Expected PUBLIC_ASSET_UPLOAD_DISABLED, got ${code:-empty}"
+            exit 1
+          }
           printf 'Target production HTTP %s health; Catbox HTTP %s; error.code=%s\n' "200" "$status" "$code"
