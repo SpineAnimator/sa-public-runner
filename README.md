@@ -36,3 +36,19 @@ persisting credentials. Treat task-branch contents as untrusted executable code.
 This runner validates public fixtures and isolated components. It does not by itself prove
 private-repository integration, PSD extraction fidelity, Spine ZIP correctness, or licensed
 Spine Editor import/runtime behavior.
+
+## SYMBIOTYC Cloud — Documentation & Integration
+
+### Canonical Documentation
+- [Public API Wiki](https://github.com/SYMBIOTYC/CLOUD)
+- [Public Site](https://symbiotyc.github.io/CLOUD/)
+
+### Component Documentation
+- Public-safe SA runner sector Wiki page: **UNMAPPED** — runner execution architecture is documented only in access-controlled SA documentation.
+- Remediation owner: SpineAnimator CI / product documentation
+- Remediation: publish a public-safe runner contract page; do not expose private CI implementation or licensed Editor setup.
+
+### Ownership
+- Ephemeral GitHub-hosted Ubuntu validation: this repository
+- Platform contracts: SYMBIOTYC/CLOUD
+- Cross-project inventory: SYMBIOTYC/Ecosystem-Registry
