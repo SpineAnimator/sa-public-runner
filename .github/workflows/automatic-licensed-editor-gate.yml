@@ -1,4 +1,5 @@
 name: Automatic licensed Spine Editor readiness and native gate
+# 2026-12-06: Recheck the native Editor gate after successful 38-layer real-PSD Planner/ZIP E2E.
 on:
   push:
     branches: [main]
