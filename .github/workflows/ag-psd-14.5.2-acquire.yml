@@ -34,8 +34,8 @@ jobs:
           tar -xzf evidence/ag-psd-14.5.2.tgz -C runtime
           cd runtime/package
           npm install --ignore-scripts --no-audit --no-fund
-          cat package.json
-          find . -maxdepth 3 -type f | sort | head -80
+          find . -maxdepth 3 -type f | sort > ../../evidence/package-files.txt
+          sed -n '1,80p' ../../evidence/package-files.txt
           node - <<'NODE'
           const p = require('./package.json');
           const api = require('./dist/index.js');
@@ -56,5 +56,6 @@ jobs:
             evidence/ag-psd-14.5.2.tgz
             evidence/ag-psd-14.5.2.tgz.sha256
             evidence/package.json
+            evidence/package-files.txt
           if-no-files-found: error
           retention-days: 14
