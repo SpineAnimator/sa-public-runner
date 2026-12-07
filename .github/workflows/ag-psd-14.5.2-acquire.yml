@@ -38,7 +38,7 @@ jobs:
           find . -maxdepth 3 -type f | sort | head -80
           node - <<'NODE'
           const p = require('./package.json');
-          const api = require('.');
+          const api = require('./dist/index.js');
           if (p.version !== '14.5.2' || typeof api.readPsd !== 'function') {
             console.error('Unexpected package entrypoint', {main:p.main, exports:p.exports, keys:Object.keys(api)});
             process.exit(1);
