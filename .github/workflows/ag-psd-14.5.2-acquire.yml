@@ -34,13 +34,22 @@ jobs:
           tar -xzf evidence/ag-psd-14.5.2.tgz -C runtime
           cd runtime/package
           npm install --ignore-scripts --no-audit --no-fund
+          cat package.json
+          find . -maxdepth 3 -type f | sort | head -80
           node - <<'NODE'
           const p = require('./package.json');
-          const api = require('./dist/psd.js');
-          if (p.version !== '14.5.2' || typeof api.readPsd !== 'function') process.exit(1);
-          console.log(JSON.stringify({version:p.version, readPsd:typeof api.readPsd}, null, 2));
+          const api = require('.');
+          if (p.version !== '14.5.2' || typeof api.readPsd !== 'function') {
+            console.error('Unexpected package entrypoint', {main:p.main, exports:p.exports, keys:Object.keys(api)});
+            process.exit(1);
+          }
+          console.log(JSON.stringify({version:p.version, main:p.main, readPsd:typeof api.readPsd}, null, 2));
           NODE
+      - name: Print verified archive digest
+        if: always()
+        run: cat evidence/ag-psd-14.5.2.tgz.sha256
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: ag-psd-14.5.2-verified
           path: |
