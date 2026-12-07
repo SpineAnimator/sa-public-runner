@@ -1,0 +1,51 @@
+name: ag-psd-14.5.2-acquire
+on:
+  push:
+    paths:
+      - ".github/workflows/ag-psd-14.5.2-acquire.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+jobs:
+  acquire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download exact npm tarball
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          curl --fail --location --retry 3 --retry-all-errors \
+            https://registry.npmjs.org/ag-psd/-/ag-psd-14.5.2.tgz \
+            --output evidence/ag-psd-14.5.2.tgz
+          printf '%s  %s\n' "$(sha256sum evidence/ag-psd-14.5.2.tgz | cut -d' ' -f1)" "ag-psd-14.5.2.tgz" \
+            > evidence/ag-psd-14.5.2.tgz.sha256
+          tar -xOf evidence/ag-psd-14.5.2.tgz package/package.json > evidence/package.json
+          node -e "const p=require('./evidence/package.json'); if(p.name!=='ag-psd'||p.version!=='14.5.2') process.exit(1); console.log(JSON.stringify({name:p.name,version:p.version},null,2))"
+          (cd evidence && sha256sum --check ag-psd-14.5.2.tgz.sha256)
+      - name: Install exact package and inspect parser API
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p runtime
+          tar -xzf evidence/ag-psd-14.5.2.tgz -C runtime
+          cd runtime/package
+          npm install --ignore-scripts --no-audit --no-fund
+          node - <<'NODE'
+          const p = require('./package.json');
+          const api = require('./dist/psd.js');
+          if (p.version !== '14.5.2' || typeof api.readPsd !== 'function') process.exit(1);
+          console.log(JSON.stringify({version:p.version, readPsd:typeof api.readPsd}, null, 2));
+          NODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ag-psd-14.5.2-verified
+          path: |
+            evidence/ag-psd-14.5.2.tgz
+            evidence/ag-psd-14.5.2.tgz.sha256
+            evidence/package.json
+          if-no-files-found: error
+          retention-days: 14
