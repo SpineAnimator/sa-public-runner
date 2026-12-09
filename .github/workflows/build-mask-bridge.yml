@@ -232,9 +232,11 @@ jobs:
           find "$MAC_APP" -type f -name "spinemaskbridge" -print -quit | grep -q .
           MAC_HOST="$(find "$MAC_APP" -type f -name "spinemaskbridge" -print -quit)"
           test -x "$MAC_HOST"
-          export SPINE_MASK_SELF_TEST_OUTPUT="$RUNNER_TEMP/spinemask-installer-after-artifact-selftest.json"
-          "$MAC_APP_EXEC" --self-test
-          cat "$SPINE_MASK_SELF_TEST_OUTPUT"
+          # This publish job runs on Ubuntu: verify the downloaded Mach-O payload
+          # and executable metadata here; the actual installer self-test ran on macOS
+          # before artifact upload in the macos-host job.
+          file "$MAC_APP_EXEC" | grep -q 'Mach-O'
+          file "$MAC_HOST" | grep -q 'Mach-O'
           mkdir -p dist/spine-mask-resize-bridge/{macos,linux,windows}
           for asset in manifest.json background.js mask-content.js content.js \
             popup.html popup.js icon_16.png icon_48.png icon_128.png \
@@ -276,17 +278,33 @@ jobs:
           cd dist
           zip -q -X -y -r Spine-Mask-Resize-Bridge.zip spine-mask-resize-bridge
           unzip -t Spine-Mask-Resize-Bridge.zip >/dev/null
-          mkdir -p platform-windows platform-macos/macos platform-linux/linux
+          mkdir -p platform-windows platform-macos platform-linux/linux
           cp ../windows-host/SpineMaskInstaller.exe platform-windows/Spine-Mask-Bridge-Windows.exe
           cp ../windows-host/SpineMaskInstaller.exe SpineMaskInstaller.exe
-          cp -R ../macos-host/SpineMaskInstaller.app platform-macos/macos/
+          # Put the self-contained app at the ZIP root: users open one app in Finder.
+          # It installs the Bridge host and preloads the extension automatically.
+          cp -R ../macos-host/SpineMaskInstaller.app platform-macos/
           cp ../spine-bridge/INSTALL.command platform-macos/INSTALL.command
           chmod 755 platform-macos/INSTALL.command
           test -x platform-macos/INSTALL.command
+          cat > platform-macos/README.txt <<'EOF'
+          SPINE MASK + RESIZE — macOS ONE-CLICK SETUP
+
+          1. Extract this ZIP.
+          2. Double-click SpineMaskInstaller.app.
+          3. The installer configures the local Bridge and its dedicated browser automatically.
+
+          Do not install a Chrome extension or a separate agent manually.
+          The app installs the Native Messaging host, loads the extension into an
+          isolated Chrome for Testing profile, and opens the tools.
+
+          Keep an internet connection for the first setup. macOS may display its
+          standard security confirmation for an unsigned community build.
+          EOF
           (cd platform-macos && zip -q -X -y -r ../Spine-Mask-Bridge-macOS.zip .)
           zipinfo -l Spine-Mask-Bridge-macOS.zip | awk '$NF == "INSTALL.command" && $1 ~ /^-rwx/ { found=1 } END { exit !found }'
-          zipinfo -l Spine-Mask-Bridge-macOS.zip | awk '$NF ~ /SpineMaskInstaller$/ && $1 ~ /^-rwx/ { found=1 } END { exit !found }'
-          zipinfo -l Spine-Mask-Bridge-macOS.zip | awk '$NF ~ /spinemaskbridge$/ && $1 ~ /^-rwx/ { found=1 } END { exit !found }'
+          zipinfo -l Spine-Mask-Bridge-macOS.zip | awk '$NF ~ /SpineMaskInstaller.app\/Contents\/MacOS\/SpineMaskInstaller$/ && $1 ~ /^-rwx/ { found=1 } END { exit !found }'
+          zipinfo -l Spine-Mask-Bridge-macOS.zip | awk '$NF ~ /SpineMaskInstaller.app\/.*spinemaskbridge$/ && $1 ~ /^-rwx/ { found=1 } END { exit !found }'
           cp ../linux-host/SpineMaskInstaller platform-linux/linux/
           cp ../linux-host/spinemaskbridge platform-linux/linux/
           cp ../spine-bridge/INSTALL.desktop platform-linux/INSTALL.desktop
