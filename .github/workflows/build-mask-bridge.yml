@@ -147,6 +147,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Verify macOS installer entrypoint recovers artifact permissions
+        run: python3 spine-bridge/test_macos_install_command.py
       - name: Build standalone Linux native host and installer
         shell: bash
         run: |
@@ -220,6 +222,19 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # upload-artifact/download-artifact normalize Unix files to 0644; restore the two
+          # Mach-O executables before testing or packaging the macOS .app bundle.
+          MAC_APP="macos-host/SpineMaskInstaller.app"
+          MAC_APP_EXEC="$MAC_APP/Contents/MacOS/SpineMaskInstaller"
+          test -f "$MAC_APP_EXEC"
+          find "$MAC_APP" -type f \\( -name "SpineMaskInstaller" -o -name "spinemaskbridge" \\) -exec chmod 755 {} +
+          test -x "$MAC_APP_EXEC"
+          find "$MAC_APP" -type f -name "spinemaskbridge" -print -quit | grep -q .
+          MAC_HOST="$(find "$MAC_APP" -type f -name "spinemaskbridge" -print -quit)"
+          test -x "$MAC_HOST"
+          export SPINE_MASK_SELF_TEST_OUTPUT="$RUNNER_TEMP/spinemask-installer-after-artifact-selftest.json"
+          "$MAC_APP_EXEC" --self-test
+          cat "$SPINE_MASK_SELF_TEST_OUTPUT"
           mkdir -p dist/spine-mask-resize-bridge/{macos,linux,windows}
           for asset in manifest.json background.js mask-content.js content.js \
             popup.html popup.js icon_16.png icon_48.png icon_128.png \
