@@ -227,7 +227,7 @@ jobs:
           MAC_APP="macos-host/SpineMaskInstaller.app"
           MAC_APP_EXEC="$MAC_APP/Contents/MacOS/SpineMaskInstaller"
           test -f "$MAC_APP_EXEC"
-          find "$MAC_APP" -type f \\( -name "SpineMaskInstaller" -o -name "spinemaskbridge" \\) -exec chmod 755 {} +
+          find "$MAC_APP" -type f \( -name "SpineMaskInstaller" -o -name "spinemaskbridge" \) -exec chmod 755 {} +
           test -x "$MAC_APP_EXEC"
           find "$MAC_APP" -type f -name "spinemaskbridge" -print -quit | grep -q .
           MAC_HOST="$(find "$MAC_APP" -type f -name "spinemaskbridge" -print -quit)"
