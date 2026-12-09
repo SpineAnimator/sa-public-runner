@@ -285,8 +285,8 @@ jobs:
           test -x platform-macos/INSTALL.command
           (cd platform-macos && zip -q -X -y -r ../Spine-Mask-Bridge-macOS.zip .)
           zipinfo -l Spine-Mask-Bridge-macOS.zip | awk '$NF == "INSTALL.command" && $1 ~ /^-rwx/ { found=1 } END { exit !found }'
-          zipinfo -l Spine-Mask-Bridge-macOS.zip | awk '$NF == "SpineMaskInstaller" && $1 ~ /^-rwx/ { found=1 } END { exit !found }'
-          zipinfo -l Spine-Mask-Bridge-macOS.zip | awk '$NF == "spinemaskbridge" && $1 ~ /^-rwx/ { found=1 } END { exit !found }'
+          zipinfo -l Spine-Mask-Bridge-macOS.zip | awk '$NF ~ /SpineMaskInstaller$/ && $1 ~ /^-rwx/ { found=1 } END { exit !found }'
+          zipinfo -l Spine-Mask-Bridge-macOS.zip | awk '$NF ~ /spinemaskbridge$/ && $1 ~ /^-rwx/ { found=1 } END { exit !found }'
           cp ../linux-host/SpineMaskInstaller platform-linux/linux/
           cp ../linux-host/spinemaskbridge platform-linux/linux/
           cp ../spine-bridge/INSTALL.desktop platform-linux/INSTALL.desktop
