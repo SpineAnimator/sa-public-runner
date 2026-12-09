@@ -304,7 +304,10 @@ jobs:
           (cd platform-macos && zip -q -X -y -r ../Spine-Mask-Bridge-macOS.zip .)
           zipinfo -1 Spine-Mask-Bridge-macOS.zip | grep -Fxq 'SpineMaskInstaller.app/Contents/MacOS/SpineMaskInstaller'
           zipinfo -1 Spine-Mask-Bridge-macOS.zip | grep -Fxq 'INSTALL.command'
-          ! zipinfo -1 Spine-Mask-Bridge-macOS.zip | grep -q '^macos/'
+          if zipinfo -1 Spine-Mask-Bridge-macOS.zip | grep -q '^macos/'; then
+            echo "macOS installer ZIP must keep SpineMaskInstaller.app at archive root" >&2
+            exit 1
+          fi
           zipinfo -l Spine-Mask-Bridge-macOS.zip | awk '$NF == "INSTALL.command" && $1 ~ /^-rwx/ { found=1 } END { exit !found }'
           zipinfo -l Spine-Mask-Bridge-macOS.zip | awk '$NF ~ /SpineMaskInstaller.app\/Contents\/MacOS\/SpineMaskInstaller$/ && $1 ~ /^-rwx/ { found=1 } END { exit !found }'
           zipinfo -l Spine-Mask-Bridge-macOS.zip | awk '$NF ~ /SpineMaskInstaller.app\/.*spinemaskbridge$/ && $1 ~ /^-rwx/ { found=1 } END { exit !found }'
