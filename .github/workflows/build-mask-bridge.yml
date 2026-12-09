@@ -281,7 +281,10 @@ jobs:
           cp ../windows-host/SpineMaskInstaller.exe SpineMaskInstaller.exe
           cp -R ../macos-host/SpineMaskInstaller.app platform-macos/macos/
           cp ../spine-bridge/INSTALL.command platform-macos/INSTALL.command
+          chmod 755 platform-macos/INSTALL.command
+          test -x platform-macos/INSTALL.command
           (cd platform-macos && zip -q -X -y -r ../Spine-Mask-Bridge-macOS.zip .)
+          unzip -Z -v Spine-Mask-Bridge-macOS.zip | grep -A7 -F 'INSTALL.command' | grep -Eq 'Unix file attributes.*100755'
           cp ../linux-host/SpineMaskInstaller platform-linux/linux/
           cp ../linux-host/spinemaskbridge platform-linux/linux/
           cp ../spine-bridge/INSTALL.desktop platform-linux/INSTALL.desktop
