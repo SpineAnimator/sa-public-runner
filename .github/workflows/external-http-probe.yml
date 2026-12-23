@@ -61,9 +61,13 @@ jobs:
             fi
           done
 
+          # RemoteView's workers.dev route is intentionally disabled. Cloudflare
+          # confirms it is consumed through internal service bindings; probing
+          # the public workers.dev hostname would correctly return HTTP 404.
+          echo "RemoteView: public workers.dev endpoint disabled; internal service binding only" | tee probe/remoteview-routing.txt
+
           health_urls=(
             https://spine-archive.vladyslavchaplygin.workers.dev/api/health
-            https://symbiotyc-remoteview-mcp.vladyslavchaplygin.workers.dev/health
             https://3spine-public.spine-animator-f8692224.workers.dev/api/health
             https://spine-archive.spine-animator-f8692224.workers.dev/health
             https://spine-archive.spine-animator-f8692224.workers.dev/api/health
