@@ -18,10 +18,17 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:
+      - name: Checkout health contract and regression tests
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test archive asset API health contract
+        run: node --test tests/archive-worker-health-contract.test.cjs
       - name: Check archive manifest health without uploading data
         uses: actions/github-script@v7
         with:
           script: |
+            const { isArchiveAssetApiHealthyOrSafelyDisabled } = require('./scripts/archive-worker-health-contract.cjs');
             const checks = [
               {
                 name: 'archive manifest',
@@ -45,14 +52,7 @@ jobs:
                 name: 'archive asset API readiness',
                 url: 'https://spine-archive.spine-animator-f8692224.workers.dev/api/health',
                 validate(body) {
-                  return body.ok === true &&
-                    body.assetUpload === true &&
-                    body.privateArchive === false &&
-                    body.maxAssetBytes === 64 * 1024 * 1024 &&
-                    (body.primaryProvider ?? body.provider) === 'catbox' &&
-                    (!body.providerSelection || body.providerSelection === 'catbox-first-verified-kv-fallback') &&
-                    body.fallbackProvider === 'cloudflare-kv' &&
-                    body.fallbackTtlSeconds === 2592000;
+                  return isArchiveAssetApiHealthyOrSafelyDisabled(body);
                 }
               },
               {
@@ -79,6 +79,10 @@ jobs:
               if (!check.validate(body)) {
                 throw new Error(`${check.name} health contract mismatch: ${JSON.stringify(body)}`);
               }
-              core.info(`${check.name}: HTTP ${response.status}; read-only health contract passed.`);
+              if (check.name === 'archive asset API readiness' && body.assetUpload === false) {
+                core.info('archive asset API: safely disabled; GITHUB_LIBRARY_TOKEN is not configured. Upload capability is NOT ready.');
+              } else {
+                core.info(`${check.name}: HTTP ${response.status}; read-only health contract passed.`);
+              }
             }
-            core.notice('Post-deployment gate: manifest health, asset API readiness and PSD cache health. privateArchive=false is expected while GITHUB_LIBRARY_TOKEN is absent; the separate live E2E reports the actual provider and SHA result. This does not certify Photoshop export or Spine Editor import.');
+            core.notice('Post-deployment gate: manifest health, asset API configuration state and PSD cache health. The asset API may pass only as fully ready or explicitly safe-disabled; safe-disabled means uploads are unavailable while GITHUB_LIBRARY_TOKEN is absent. This does not certify Photoshop export or Spine Editor import.');
